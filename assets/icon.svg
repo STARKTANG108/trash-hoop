@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none">
+  <defs>
+    <linearGradient id="cardBg" x1="120" y1="90" x2="900" y2="940" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F1F3F7"/>
+    </linearGradient>
+    <linearGradient id="rimGrad" x1="300" y1="530" x2="724" y2="530" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF7838"/>
+      <stop offset="50%" stop-color="#FA4D1B"/>
+      <stop offset="100%" stop-color="#E63F12"/>
+    </linearGradient>
+    <filter id="appShadow" x="40" y="50" width="944" height="954" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="24" stdDeviation="26" flood-color="#0F172A" flood-opacity="0.22"/>
+    </filter>
+    <filter id="docShadow" x="390" y="560" width="244" height="280" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#0F172A" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <!-- macOS Squircle Base -->
+  <g filter="url(#appShadow)">
+    <rect x="100" y="100" width="824" height="824" rx="206" fill="url(#cardBg)"/>
+    <rect x="106" y="106" width="812" height="812" rx="200" stroke="rgba(15,23,42,0.07)" stroke-width="12"/>
+  </g>
+
+  <!-- Dashed Backboard Dropzone -->
+  <rect x="206" y="196" width="612" height="352" rx="64" fill="#FFFBF8" stroke="#EABFA8" stroke-width="14" stroke-dasharray="26 20"/>
+
+  <!-- Orange Shooter's Square -->
+  <rect x="372" y="330" width="280" height="196" rx="20" stroke="#FF5E24" stroke-width="18" fill="rgba(255,94,36,0.03)"/>
+
+  <!-- Floating +1 Score -->
+  <text x="688" y="378" fill="#FF5E24" font-family="-apple-system, BlinkMacSystemFont, SF Pro Display, sans-serif" font-size="108" font-weight="800" letter-spacing="-4">+1</text>
+
+  <!-- Falling File Card Through Net -->
+  <g filter="url(#docShadow)" transform="translate(512 694) rotate(-8) translate(-72 -84)">
+    <path d="M16 0 H102 L144 42 V152 C144 160.8 136.8 168 128 168 H16 C7.2 168 0 160.8 0 152 V16 C0 7.2 7.2 0 16 0 Z" fill="#FFFFFF" stroke="#E2E6EE" stroke-width="6"/>
+    <path d="M102 0 V32 C102 37.5 106.5 42 112 42 H144" fill="#EDF0F5"/>
+    <rect x="24" y="88" width="96" height="44" rx="12" fill="#EF4444"/>
+    <text x="72" y="119" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, SF Pro Display, sans-serif" font-size="30" font-weight="800">PDF</text>
+  </g>
+
+  <!-- Crisp Diamond Mesh Basketball Net -->
+  <g stroke="#B8BFCC" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" opacity="0.92">
+    <path d="M352 558 L412 796 M404 566 L456 804 M460 572 L506 806 M516 572 L560 806 M572 566 L614 800 M624 558 L658 790"/>
+    <path d="M672 558 L612 796 M620 566 L568 804 M564 572 L518 806 M508 572 L464 806 M452 566 L410 800 M400 558 L366 790"/>
+    <path d="M366 626 Q512 652 658 626" fill="none" stroke-width="9"/>
+    <path d="M382 698 Q512 722 642 698" fill="none" stroke-width="9"/>
+    <path d="M402 770 Q512 790 622 770" fill="none" stroke-width="9"/>
+  </g>
+
+  <!-- Front Orange Hoop Rim -->
+  <ellipse cx="512" cy="548" rx="176" ry="30" stroke="url(#rimGrad)" stroke-width="26" fill="none"/>
+</svg>

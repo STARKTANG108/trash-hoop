@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Trash Hoop</title>
+<style>
+  :root {
+    --bg: #F6F7F9;
+    --surface: #FFFFFF;
+    --backboard-bg: #FFFDFB;
+    --backboard-border: #E5C2AE;
+    --backboard-border-hot: #FF5E24;
+    --text-primary: #111318;
+    --text-secondary: #868C99;
+    --text-muted: #9BA1AE;
+    --pill-bg: #EAECEF;
+    --pill-border: rgba(17, 19, 24, 0.07);
+    --dock-bg: rgba(255, 255, 255, 0.86);
+    --dock-border: rgba(17, 19, 24, 0.08);
+    --orange: #FF5B22;
+    --orange-soft: rgba(255, 91, 34, 0.12);
+    --net-stroke: #B2B8C6;
+    --card-bg: #FFFFFF;
+    --card-fold: #ECEFF4;
+    --card-border: #DFE3EC;
+    --card-shadow: 0 10px 22px rgba(15, 23, 42, 0.14);
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #111318;
+    --surface: #181B22;
+    --backboard-bg: #171A21;
+    --backboard-border: rgba(255, 132, 74, 0.34);
+    --backboard-border-hot: #FF6B2B;
+    --text-primary: #F5F6FA;
+    --text-secondary: #8E95A5;
+    --text-muted: #6E7585;
+    --pill-bg: #20242E;
+    --pill-border: rgba(255, 255, 255, 0.09);
+    --dock-bg: rgba(24, 27, 34, 0.88);
+    --dock-border: rgba(255, 255, 255, 0.09);
+    --orange: #FF632B;
+    --orange-soft: rgba(255, 99, 43, 0.16);
+    --net-stroke: #7D8596;
+    --card-bg: #232733;
+    --card-fold: #303646;
+    --card-border: rgba(255, 255, 255, 0.14);
+    --card-shadow: 0 12px 26px rgba(0, 0, 0, 0.48);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100vh;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "PingFang SC", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    transition: background 0.25s ease, color 0.25s ease;
+  }
+
+  .app {
+    width: 100%;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  /* macOS transparent titlebar */
+  .titlebar {
+    height: 36px;
+    padding: 0 14px 0 78px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    flex-shrink: 0;
+    z-index: 40;
+  }
+  .mini-pill {
+    border: 1px solid var(--pill-border);
+    background: var(--dock-bg);
+    color: var(--text-secondary);
+    border-radius: 999px;
+    padding: 4px 9px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.16s ease;
+  }
+  .mini-pill:hover { color: var(--text-primary); }
+  .mini-pill:active { transform: scale(0.95); }
+  .mini-pill.active {
+    background: var(--orange-soft);
+    border-color: rgba(255, 91, 34, 0.35);
+    color: var(--orange);
+  }
+
+  /* Jorge Molina Clean Header */
+  .header {
+    padding: 8px 26px 6px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-shrink: 0;
+    z-index: 30;
+  }
+  .title-block h1 {
+    font-size: 25px;
+    font-weight: 650;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    color: var(--text-primary);
+  }
+  .title-block p {
+    margin-top: 4px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    letter-spacing: -0.01em;
+  }
+
+  .scoreboard {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: var(--pill-bg);
+    border: 1px solid var(--pill-border);
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    flex-shrink: 0;
+    margin-top: 3px;
+    cursor: pointer;
+    transition: transform 0.2s cubic-bezier(0.22, 1.35, 0.36, 1), background 0.2s ease;
+  }
+  .scoreboard.bump {
+    transform: scale(1.1);
+    background: var(--orange-soft);
+  }
+  .scoreboard strong {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+  }
+  .scoreboard.bump strong { color: var(--orange); }
+
+  /* Interactive Court Stage */
+  .court {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: crosshair;
+  }
+
+  /* Live Aim Trajectory SVG Layer */
+  .aim-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 25;
+  }
+
+  /* Backboard + Hoop Rig */
+  .hoop-rig {
+    position: relative;
+    margin-top: clamp(22px, 5vh, 46px);
+    width: min(300px, calc(100% - 48px));
+    height: 288px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: none;
+  }
+
+  /* Dashed Dropzone Backboard */
+  .backboard {
+    position: relative;
+    width: 100%;
+    height: 196px;
+    border-radius: 22px;
+    background: var(--backboard-bg);
+    border: 1.6px dashed var(--backboard-border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 22px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.22s cubic-bezier(0.22, 1.25, 0.36, 1);
+    box-shadow: 0 10px 30px -18px rgba(15, 23, 42, 0.08);
+    z-index: 10;
+  }
+  .court.is-dragging .backboard {
+    border-color: var(--backboard-border-hot);
+    box-shadow: 0 0 0 6px var(--orange-soft), 0 18px 42px -18px rgba(255, 91, 34, 0.32);
+    transform: scale(1.018);
+  }
+  .backboard.bank-hit {
+    animation: bankHit 0.28s cubic-bezier(0.22, 1.3, 0.36, 1);
+  }
+  @keyframes bankHit {
+    0% { transform: scale(1); }
+    35% { transform: scale(0.986) translateY(-2px); }
+    100% { transform: scale(1); }
+  }
+
+  .drop-icon {
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+    transition: color 0.2s ease, transform 0.2s ease;
+  }
+  .court.is-dragging .drop-icon {
+    color: var(--orange);
+    transform: translateY(-2px) scale(1.1);
+  }
+  .drop-title {
+    font-size: 15.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+    letter-spacing: -0.015em;
+  }
+  .drop-sub {
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .court.is-dragging .drop-sub {
+    color: var(--orange);
+    font-weight: 600;
+  }
+
+  /* Orange Shooter's Square inside Backboard */
+  .shooter-square {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 106px;
+    height: 70px;
+    border: 2.2px solid var(--orange);
+    border-radius: 6px;
+    background: rgba(255, 91, 34, 0.02);
+    transition: box-shadow 0.2s ease, background 0.2s ease;
+  }
+  .court.is-dragging .shooter-square {
+    background: rgba(255, 91, 34, 0.06);
+    box-shadow: 0 0 16px rgba(255, 91, 34, 0.22);
+  }
+
+  /* Score Pop Layer (+1) */
+  .score-pop-anchor {
+    position: absolute;
+    left: calc(50% + 60px);
+    top: 112px;
+    z-index: 32;
+    pointer-events: none;
+  }
+  .score-pop {
+    position: absolute;
+    left: 0;
+    top: 0;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    color: var(--orange);
+    white-space: nowrap;
+    animation: popFloat 0.95s cubic-bezier(0.18, 0.9, 0.28, 1) forwards;
+    text-shadow: 0 2px 10px rgba(255, 91, 34, 0.22);
+  }
+  .score-pop.practice {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--text-secondary);
+    text-shadow: none;
+  }
+  @keyframes popFloat {
+    0% { opacity: 0; transform: translateY(10px) scale(0.65); }
+    22% { opacity: 1; transform: translateY(-4px) scale(1.12); }
+    45% { opacity: 1; transform: translateY(-10px) scale(1); }
+    100% { opacity: 0; transform: translateY(-34px) scale(0.94); }
+  }
+
+  /* 3D Layered Rim & Dynamic SVG Net */
+  .rim-back-svg {
+    position: absolute;
+    top: 181px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 146px;
+    height: 36px;
+    z-index: 12;
+    overflow: visible;
+  }
+  .rim-front-svg {
+    position: absolute;
+    top: 181px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 146px;
+    height: 36px;
+    z-index: 20;
+    overflow: visible;
+  }
+  .net-svg {
+    position: absolute;
+    top: 199px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 160px;
+    height: 118px;
+    z-index: 19;
+    overflow: visible;
+  }
+
+  /* Flying / Dropping Document Cards */
+  .shots-back-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 15;
+  }
+  .shots-front-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 22;
+  }
+
+  .file-card {
+    position: absolute;
+    width: 48px;
+    height: 58px;
+    margin-left: -24px;
+    margin-top: -29px;
+    border-radius: 8px;
+    background: var(--card-bg);
+    border: 1.5px solid var(--card-border);
+    box-shadow: var(--card-shadow);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding-bottom: 10px;
+    will-change: transform, opacity;
+  }
+  .file-card::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    right: -1px;
+    width: 14px;
+    height: 14px;
+    background: linear-gradient(225deg, var(--bg) 48%, var(--card-fold) 50%);
+    border-bottom-left-radius: 4px;
+  }
+  .file-card-lines {
+    position: absolute;
+    top: 13px;
+    left: 9px;
+    right: 17px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .file-card-lines span {
+    display: block;
+    height: 2.5px;
+    border-radius: 2px;
+    background: var(--card-fold);
+  }
+  .file-card-lines span:last-child { width: 65%; }
+  .file-badge {
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    color: #FFFFFF;
+    padding: 2.5px 6px;
+    border-radius: 4px;
+    line-height: 1.1;
+    max-width: 40px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Subtle Court Hint */
+  .court-hint {
+    margin-top: auto;
+    margin-bottom: 14px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    opacity: 0.85;
+    pointer-events: none;
+  }
+
+  /* Toast Banner */
+  .toast {
+    position: absolute;
+    left: 50%;
+    bottom: 72px;
+    transform: translateX(-50%) translateY(10px);
+    background: var(--text-primary);
+    color: var(--surface);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-radius: 999px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.22, 1.2, 0.36, 1);
+    max-width: calc(100% - 36px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    z-index: 50;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.18);
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  .toast.err { background: #DC2626; color: #FFFFFF; }
+
+  /* Clean Bottom Action Dock */
+  .bottom-dock {
+    margin: 0 16px 16px;
+    padding: 10px 12px;
+    border-radius: 16px;
+    background: var(--dock-bg);
+    border: 1px solid var(--dock-border);
+    backdrop-filter: blur(14px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+    z-index: 35;
+  }
+  .trash-meta {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .trash-meta-main {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .trash-meta-sub {
+    font-size: 10.5px;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dock-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .act-btn {
+    border: 1px solid var(--pill-border);
+    background: var(--pill-bg);
+    color: var(--text-primary);
+    border-radius: 10px;
+    padding: 6px 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.16s ease;
+  }
+  .act-btn:hover:not(:disabled) { filter: brightness(0.96); }
+  .act-btn:active:not(:disabled) { transform: scale(0.95); }
+  .act-btn:disabled { opacity: 0.42; cursor: default; }
+  .act-btn.danger-arm {
+    background: #EF4444;
+    border-color: #EF4444;
+    color: #FFFFFF;
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <div class="titlebar">
+      <button class="mini-pill active" id="pin-btn" title="桌面始终置顶，方便随时把文件扔进来">📌 已置顶</button>
+      <button class="mini-pill active" id="sound-btn" title="开关投篮音效">🔊 音效</button>
+      <button class="mini-pill" id="theme-btn" title="切换浅色 / 深色模式">🌙 深色</button>
+    </div>
+
+    <div class="header">
+      <div class="title-block">
+        <h1>Trash files</h1>
+        <p>Drag and drop, or take the shot.</p>
+      </div>
+      <div class="scoreboard" id="scoreboard" title="双击可重置本次计数">
+        <span>Trashed</span>
+        <strong id="score-num">0</strong>
+      </div>
+    </div>
+
+    <div class="court" id="court">
+      <svg class="aim-layer" id="aim-svg"></svg>
+
+      <div class="shots-back-layer" id="shots-back"></div>
+      <div class="shots-front-layer" id="shots-front"></div>
+
+      <div class="hoop-rig" id="hoop-rig">
+        <div class="backboard" id="backboard">
+          <svg class="drop-icon" width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M12 16V4m0 0-4 4m4-4 4 4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M4 15v2a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div class="drop-title" id="drop-title">Drop files here</div>
+          <div class="drop-sub" id="drop-sub">or take the shot</div>
+          <div class="shooter-square"></div>
+        </div>
+
+        <div class="score-pop-anchor" id="score-pop-anchor"></div>
+
+        <!-- Back Rim Half (behind falling file) -->
+        <svg class="rim-back-svg" id="rim-back-svg" viewBox="0 0 146 36" fill="none">
+          <path d="M13 18 A60 10.5 0 0 1 133 18" stroke="#E04614" stroke-width="5.2" stroke-linecap="round"/>
+        </svg>
+
+        <!-- Front Rim Half (in front of falling file) -->
+        <svg class="rim-front-svg" id="rim-front-svg" viewBox="0 0 146 36" fill="none">
+          <path d="M13 18 A60 10.5 0 0 0 133 18" stroke="#FF5E24" stroke-width="5.6" stroke-linecap="round"/>
+          <path d="M22 21.5 A52 8 0 0 0 124 21.5" stroke="rgba(255,255,255,0.28)" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+
+        <!-- Dynamic Spring-Physics Diamond Mesh Net -->
+        <svg class="net-svg" id="net-svg" viewBox="0 0 160 118" fill="none"></svg>
+      </div>
+
+      <div class="court-hint">把桌面不要的文件拖到任意位置松手即可进筐 · 点击空白处试投 🏀</div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="bottom-dock">
+      <div class="trash-meta">
+        <div class="trash-meta-main" id="trash-summary">准备就绪 · 安全移入系统废纸篓</div>
+        <div class="trash-meta-sub" id="trash-detail">已累计释放 0 B</div>
+      </div>
+      <div class="dock-actions">
+        <button class="act-btn" id="undo-btn" disabled title="撤回刚扔进废纸篓的文件 (⌘Z)">↩ 撤回</button>
+        <button class="act-btn" id="open-trash-btn" title="在访达中打开系统废纸篓">废纸篓</button>
+        <button class="act-btn" id="empty-btn" title="彻底清空系统废纸篓">清空</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  function postNative(payload) {
+    if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.hoop) {
+      window.webkit.messageHandlers.hoop.postMessage(payload);
+    }
+  }
+
+  // ---- Synthesized Crisp Basketball Sound Effects (Web Audio API, zero external files) ----
+  let soundOn = true;
+  let audioCtx = null;
+  function getAudio() {
+    if (!soundOn) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+
+  function playBankThud() {
+    const ctx = getAudio();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(165, t);
+    osc.frequency.exponentialRampToValueAtTime(58, t + 0.09);
+    gain.gain.setValueAtTime(0.16, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.11);
+  }
+
+  function playSwish() {
+    const ctx = getAudio();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    // Soft rim clink
+    const rimOsc = ctx.createOscillator();
+    const rimGain = ctx.createGain();
+    rimOsc.type = 'sine';
+    rimOsc.frequency.setValueAtTime(640, t);
+    rimOsc.frequency.exponentialRampToValueAtTime(340, t + 0.08);
+    rimGain.gain.setValueAtTime(0.06, t);
+    rimGain.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+    rimOsc.connect(rimGain).connect(ctx.destination);
+    rimOsc.start(t);
+    rimOsc.stop(t + 0.1);
+
+    // Net swish filtered white noise burst
+    const len = Math.floor(ctx.sampleRate * 0.24);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.3);
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(2400, t);
+    bp.frequency.exponentialRampToValueAtTime(950, t + 0.22);
+    bp.Q.value = 1.6;
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.01, t);
+    nGain.gain.linearRampToValueAtTime(0.22, t + 0.045);
+    nGain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+    noise.connect(bp).connect(nGain).connect(ctx.destination);
+    noise.start(t + 0.02);
+  }
+
+  // ---- Dynamic Spring-Physics Diamond Mesh Net Renderer ----
+  const netSvg = document.getElementById('net-svg');
+  const rimBackSvg = document.getElementById('rim-back-svg');
+  const rimFrontSvg = document.getElementById('rim-front-svg');
+
+  const netSpring = {
+    sway: 0, swayV: 0,
+    bulge: 0, bulgeV: 0,
+    stretch: 0, stretchV: 0,
+    rimDip: 0, rimDipV: 0,
+  };
+
+  function kickNet(swayImpulse = 0, power = 1) {
+    netSpring.swayV += (swayImpulse || (Math.random() > 0.5 ? 1 : -1) * 0.65) * 14 * power;
+    netSpring.bulgeV += 18 * power;
+    netSpring.stretchV += 15 * power;
+    netSpring.rimDipV += 7 * power;
+  }
+
+  function renderNet() {
+    const cx = 80;
+    const topHalf = 57;
+    const botHalf = 36 + netSpring.bulge * 0.85;
+    const h = 92 + netSpring.stretch * 0.65;
+    const swayMid = netSpring.sway * 0.72;
+    const swayBot = netSpring.sway * 1.25;
+    const midBulge = netSpring.bulge * 1.35;
+
+    const cols = 6;
+    const rows = 4;
+    const pts = [];
+    for (let r = 0; r <= rows; r++) {
+      const t = r / rows;
+      const rowPts = [];
+      const bulgeProfile = Math.sin(t * Math.PI) * midBulge;
+      const halfW = topHalf + (botHalf - topHalf) * Math.pow(t, 0.88) + bulgeProfile;
+      const y = 3 + t * h + Math.sin(t * Math.PI) * 3;
+      const dx = t < 0.5 ? swayMid * (t * 2) : swayMid + (swayBot - swayMid) * ((t - 0.5) * 2);
+      for (let c = 0; c <= cols; c++) {
+        const u = (c / cols) * 2 - 1; // -1..1
+        const curveY = (1 - u * u) * (5 + t * 4);
+        rowPts.push([cx + u * halfW + dx, y + curveY]);
+      }
+      pts.push(rowPts);
+    }
+
+    let d = '';
+    // Crisscross diagonal diamond mesh
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const [x00, y00] = pts[r][c];
+        const [x10, y10] = pts[r][c + 1];
+        const [x01, y01] = pts[r + 1][c];
+        const [x11, y11] = pts[r + 1][c + 1];
+        d += `M${x00.toFixed(1)},${y00.toFixed(1)}L${x11.toFixed(1)},${y11.toFixed(1)}`;
+        d += `M${x10.toFixed(1)},${y10.toFixed(1)}L${x01.toFixed(1)},${y01.toFixed(1)}`;
+      }
+    }
+    // Outer side silhouettes + horizontal tie hoops
+    for (let r = 1; r <= rows; r++) {
+      const row = pts[r];
+      d += `M${row[0][0].toFixed(1)},${row[0][1].toFixed(1)}`;
+      for (let c = 1; c <= cols; c++) {
+        d += `L${row[c][0].toFixed(1)},${row[c][1].toFixed(1)}`;
+      }
+    }
+    // Side outlines
+    d += `M${pts[0][0][0].toFixed(1)},${pts[0][0][1].toFixed(1)}`;
+    for (let r = 1; r <= rows; r++) d += `L${pts[r][0][0].toFixed(1)},${pts[r][0][1].toFixed(1)}`;
+    d += `M${pts[0][cols][0].toFixed(1)},${pts[0][cols][1].toFixed(1)}`;
+    for (let r = 1; r <= rows; r++) d += `L${pts[r][cols][0].toFixed(1)},${pts[r][cols][1].toFixed(1)}`;
+
+    netSvg.innerHTML = `<path d="${d}" stroke="var(--net-stroke)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0.88"/>`;
+
+    const dipPx = netSpring.rimDip * 0.45;
+    rimBackSvg.style.transform = `translateX(-50%) translateY(${dipPx.toFixed(2)}px)`;
+    rimFrontSvg.style.transform = `translateX(-50%) translateY(${dipPx.toFixed(2)}px)`;
+    netSvg.style.transform = `translateX(-50%) translateY(${dipPx.toFixed(2)}px)`;
+  }
+
+  // ---- File Type Badge Colors ----
+  const BADGE_COLORS = {
+    PDF: '#EF4444',
+    PNG: '#3B82F6', JPG: '#2563EB', JPEG: '#2563EB', WEBP: '#0EA5E9', HEIC: '#0284C7', SVG: '#6366F1',
+    MP4: '#8B5CF6', MOV: '#7C3AED', MKV: '#9333EA', GIF: '#EC4899',
+    ZIP: '#F59E0B', RAR: '#D97706', DMG: '#EA580C', PKG: '#C2410C', TAR: '#B45309',
+    DOC: '#2563EB', DOCX: '#2563EB', XLS: '#10B981', XLSX: '#10B981', PPT: '#F97316', PPTX: '#F97316',
+    TXT: '#64748B', MD: '#475569', JSON: '#14B8A6', JS: '#EAB308', TS: '#3B82F6', PY: '#0EA5E9',
+    DIR: '#6366F1', APP: '#0F172A',
+  };
+  function badgeColor(ext) {
+    return BADGE_COLORS[ext] || '#FF5B22';
+  }
+
+  function fmtBytes(bytes) {
+    const b = Number(bytes || 0);
+    if (b < 1024) return `${b} B`;
+    if (b < 1048576) return `${(b / 1024).toFixed(1)} KB`;
+    if (b < 1073741824) return `${(b / 1048576).toFixed(1)} MB`;
+    return `${(b / 1073741824).toFixed(2)} GB`;
+  }
+
+  // ---- Hoop Geometry Helpers (in court-local coordinates) ----
+  function getHoopCenter() {
+    const courtRect = document.getElementById('court').getBoundingClientRect();
+    const rigRect = document.getElementById('hoop-rig').getBoundingClientRect();
+    return {
+      x: rigRect.left - courtRect.left + rigRect.width / 2,
+      rimY: rigRect.top - courtRect.top + 199,
+      boardY: rigRect.top - courtRect.top + 150,
+      netBottomY: rigRect.top - courtRect.top + 298,
+    };
+  }
+
+  // ---- Live Aim Arc While Dragging Real Files ----
+  const aimSvg = document.getElementById('aim-svg');
+  const courtEl = document.getElementById('court');
+
+  function updateDragVisual(active, count, winX, winY, labels) {
+    courtEl.classList.toggle('is-dragging', active);
+    const titleEl = document.getElementById('drop-title');
+    const subEl = document.getElementById('drop-sub');
+
+    if (!active) {
+      aimSvg.innerHTML = '';
+      titleEl.textContent = 'Drop files here';
+      subEl.textContent = 'or take the shot';
+      return;
+    }
+
+    titleEl.textContent = count > 1 ? `Ready to shoot ${count} files` : 'Release to shoot!';
+    subEl.textContent = count > 1 ? `松手连续投篮清理 ${count} 个文件` : '松手即可投篮进筐清理';
+
+    const courtRect = courtEl.getBoundingClientRect();
+    const sx = winX - courtRect.left;
+    const sy = winY - courtRect.top;
+    const hoop = getHoopCenter();
+
+    // Only draw parabolic trajectory arc if cursor is outside the center of the shooter's square
+    const dist = Math.hypot(hoop.x - sx, hoop.rimY - sy);
+    if (dist > 45) {
+      const peakY = Math.min(sy, hoop.boardY) - Math.min(130, 48 + dist * 0.28);
+      const ctrlX = (sx + hoop.x) / 2;
+      const ctrlY = peakY;
+      const badge = (labels && labels[0]) || 'FILE';
+      aimSvg.innerHTML = `
+        <path d="M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${ctrlX.toFixed(1)} ${ctrlY.toFixed(1)} ${hoop.x.toFixed(1)} ${(hoop.rimY - 6).toFixed(1)}"
+              stroke="var(--orange)" stroke-width="2.2" stroke-dasharray="6 7" stroke-linecap="round" fill="none" opacity="0.72"/>
+        <circle cx="${hoop.x.toFixed(1)}" cy="${(hoop.rimY - 6).toFixed(1)}" r="5" fill="var(--orange)" opacity="0.85"/>
+        <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="4.5" fill="var(--orange)" opacity="0.45"/>
+      `;
+    } else {
+      aimSvg.innerHTML = '';
+    }
+  }
+
+  // ---- Active Projectile Basketball Shots Animation Loop ----
+  const activeShots = [];
+  const shotsBack = document.getElementById('shots-back');
+  const shotsFront = document.getElementById('shots-front');
+
+  function spawnScorePop(text, isPractice = false) {
+    const anchor = document.getElementById('score-pop-anchor');
+    const el = document.createElement('div');
+    el.className = 'score-pop' + (isPractice ? ' practice' : '');
+    el.textContent = text;
+    el.style.left = `${(Math.random() * 10 - 5).toFixed(1)}px`;
+    anchor.appendChild(el);
+    setTimeout(() => el.remove(), 1000);
+  }
+
+  function pulseScoreboard() {
+    const sb = document.getElementById('scoreboard');
+    sb.classList.remove('bump');
+    void sb.offsetWidth;
+    sb.classList.add('bump');
+    setTimeout(() => sb.classList.remove('bump'), 360);
+  }
+
+  function launchShot({ ext = 'PDF', startWinX, startWinY, delayMs = 0, isPractice = false, onScored }) {
+    setTimeout(() => {
+      const courtRect = courtEl.getBoundingClientRect();
+      const hoop = getHoopCenter();
+      const sx = typeof startWinX === 'number' ? startWinX - courtRect.left : hoop.x + (Math.random() * 140 - 70);
+      const sy = typeof startWinY === 'number' ? startWinY - courtRect.top : courtRect.height - 70;
+
+      const card = document.createElement('div');
+      card.className = 'file-card';
+      card.innerHTML = `
+        <div class="file-card-lines"><span></span><span></span></div>
+        <div class="file-badge" style="background:${badgeColor(ext)}">${ext}</div>
+      `;
+      shotsFront.appendChild(card);
+
+      // Determine whether this is a close drop inside backboard or a jump shot from below
+      const dx = hoop.x - sx;
+      const dy = hoop.rimY - sy;
+      const dist = Math.hypot(dx, dy);
+      const isCloseDrop = sy < hoop.rimY + 12 && Math.abs(dx) < 110;
+
+      const apexY = isCloseDrop
+        ? Math.min(sy - 36, hoop.boardY - 46)
+        : Math.min(sy, hoop.boardY) - Math.min(145, 58 + dist * 0.28);
+
+      // Slight horizontal offset for authentic bank/swish spin
+      const spinDir = dx >= 0 ? 1 : -1;
+      const bankOffsetX = isCloseDrop ? 0 : Math.max(-12, Math.min(12, -dx * 0.08));
+
+      activeShots.push({
+        el: card,
+        t: 0,
+        arcDur: isCloseDrop ? 0.34 : Math.min(0.62, 0.38 + dist * 0.00055),
+        dropDur: 0.44,
+        phase: 'arc', // 'arc' -> 'drop' -> 'done'
+        sx, sy,
+        ctrlX: (sx + hoop.x) / 2,
+        ctrlY: apexY,
+        tx: hoop.x + bankOffsetX,
+        ty: hoop.rimY - 6,
+        endY: hoop.netBottomY + 72,
+        spinDir,
+        swayImpulse: Math.max(-1, Math.min(1, dx / 160)),
+        isPractice,
+        onScored,
+        banked: false,
+      });
+    }, delayMs);
+  }
+
+  let lastTs = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.04, (now - lastTs) / 1000);
+    lastTs = now;
+
+    // Integrate spring net physics
+    const k = 125;
+    const damp = 7.2;
+    for (const [valKey, velKey] of [['sway', 'swayV'], ['bulge', 'bulgeV'], ['stretch', 'stretchV'], ['rimDip', 'rimDipV']]) {
+      const acc = -k * netSpring[valKey] - damp * netSpring[velKey];
+      netSpring[velKey] += acc * dt;
+      netSpring[valKey] += netSpring[velKey] * dt;
+      if (Math.abs(netSpring[valKey]) < 0.01 && Math.abs(netSpring[velKey]) < 0.01) {
+        netSpring[valKey] = 0;
+        netSpring[velKey] = 0;
+      }
+    }
+    renderNet();
+
+    // Animate active file shots
+    for (let i = activeShots.length - 1; i >= 0; i--) {
+      const s = activeShots[i];
+      s.t += dt;
+
+      if (s.phase === 'arc') {
+        const u = Math.min(1, s.t / s.arcDur);
+        const inv = 1 - u;
+        const x = inv * inv * s.sx + 2 * inv * u * s.ctrlX + u * u * s.tx;
+        const y = inv * inv * s.sy + 2 * inv * u * s.ctrlY + u * u * s.ty;
+        const rot = u * 210 * s.spinDir;
+        const scale = 1.06 - u * 0.14;
+        s.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+
+        // Slight backboard bounce cue right before rim entry
+        if (!s.banked && u > 0.78) {
+          s.banked = true;
+          const bb = document.getElementById('backboard');
+          bb.classList.remove('bank-hit');
+          void bb.offsetWidth;
+          bb.classList.add('bank-hit');
+          playBankThud();
+        }
+
+        if (u >= 1) {
+          s.phase = 'drop';
+          s.t = 0;
+          // Move card BEHIND the front orange rim & diamond mesh net!
+          shotsBack.appendChild(s.el);
+          kickNet(s.swayImpulse, 1.0);
+          playSwish();
+          if (s.isPractice) {
+            spawnScorePop('SWISH!', true);
+          } else {
+            spawnScorePop('+1', false);
+            pulseScoreboard();
+            if (typeof s.onScored === 'function') s.onScored();
+          }
+        }
+      } else if (s.phase === 'drop') {
+        const u = Math.min(1, s.t / s.dropDur);
+        const ease = u * u; // gravity acceleration through net
+        const x = s.tx + Math.sin(u * Math.PI) * s.swayImpulse * 8;
+        const y = s.ty + (s.endY - s.ty) * ease;
+        const rot = (210 + u * 55) * s.spinDir;
+        const scale = 0.92 - u * 0.18;
+        const opacity = u < 0.55 ? 1 : Math.max(0, 1 - (u - 0.55) / 0.45);
+        s.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+        s.el.style.opacity = opacity.toFixed(3);
+
+        if (u >= 1) {
+          s.el.remove();
+          activeShots.splice(i, 1);
+        }
+      }
+    }
+
+    requestAnimationFrame(tick);
+  }
+  renderNet();
+  requestAnimationFrame(tick);
+
+  // ---- State & UI Updates ----
+  let toastTimer = null;
+  function showToast(msg, tone = 'ok') {
+    if (!msg) return;
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast show' + (tone === 'err' ? ' err' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+
+  let displayedScore = 0;
+  function applyAppState(d) {
+    if (typeof d.trashedCount === 'number') {
+      displayedScore = d.trashedCount;
+      document.getElementById('score-num').textContent = String(displayedScore);
+    }
+    if (typeof d.pinned === 'boolean') {
+      const pb = document.getElementById('pin-btn');
+      pb.classList.toggle('active', d.pinned);
+      pb.textContent = d.pinned ? '📌 已置顶' : '📌 置顶';
+    }
+    const undoBtn = document.getElementById('undo-btn');
+    if (typeof d.undoCount === 'number') {
+      undoBtn.disabled = d.undoCount <= 0;
+      undoBtn.textContent = d.undoCount > 0 ? `↩ 撤回 (${d.undoCount})` : '↩ 撤回';
+    }
+
+    const summary = document.getElementById('trash-summary');
+    const detail = document.getElementById('trash-detail');
+    if (d.lastName) {
+      summary.textContent = `最近清理：${d.lastName}`;
+    } else if (d.emptied) {
+      summary.textContent = '系统废纸篓已清空 ✨';
+    } else {
+      summary.textContent = '拖入任意桌面文件 · 安全移入废纸篓';
+    }
+
+    const parts = [];
+    if (typeof d.freedBytes === 'number' && d.freedBytes > 0) {
+      parts.push(`本次已清理 ${fmtBytes(d.freedBytes)}`);
+    }
+    if (d.trashReadable) {
+      parts.push(`废纸篓 ${d.trashCount} 项 (${fmtBytes(d.trashBytes)})`);
+    } else {
+      parts.push('支持一键撤回');
+    }
+    detail.textContent = parts.join(' · ');
+
+    if (d.toast) showToast(d.toast, d.tone || 'ok');
+  }
+
+  window.__onNativeEventBase64 = function(b64) {
+    try {
+      const bin = atob(b64);
+      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+      const evt = JSON.parse(new TextDecoder().decode(bytes));
+
+      if (evt.type === 'drag') {
+        updateDragVisual(Boolean(evt.active), evt.count || 0, evt.x || 0, evt.y || 0, evt.labels || []);
+      } else if (evt.type === 'shot') {
+        const shots = Array.isArray(evt.shots) ? evt.shots : [];
+        const baseScore = Math.max(0, (evt.trashedCount || 0) - shots.length);
+        let scoredSoFar = 0;
+
+        shots.forEach((sh, idx) => {
+          launchShot({
+            ext: sh.ext || 'FILE',
+            startWinX: sh.startX + (idx % 3 - 1) * 14,
+            startWinY: sh.startY + Math.floor(idx / 3) * 10,
+            delayMs: idx * 120,
+            isPractice: false,
+            onScored: () => {
+              scoredSoFar += 1;
+              document.getElementById('score-num').textContent = String(baseScore + scoredSoFar);
+            },
+          });
+        });
+
+        applyAppState({ ...evt, trashedCount: shots.length ? baseScore : evt.trashedCount });
+        if (shots.length === 1) {
+          showToast(`🏀 命中！「${shots[0].name}」已移入废纸篓`);
+        } else if (shots.length > 1) {
+          showToast(`🏀 连进 ${shots.length} 球！已安全移入废纸篓`);
+        }
+        if (evt.skipped && evt.skipped.length) {
+          showToast(`受保护系统目录已跳过：${evt.skipped.join(', ')}`, 'err');
+        } else if (evt.failed && evt.failed.length) {
+          showToast(`移动失败：${evt.failed[0]}`, 'err');
+        }
+      } else if (evt.type === 'state') {
+        applyAppState(evt);
+      } else if (evt.type === 'pin') {
+        applyAppState({ pinned: Boolean(evt.pinned) });
+      } else if (evt.type === 'toast') {
+        showToast(evt.message, evt.tone || 'ok');
+      }
+    } catch (e) {
+      console.error('Native event decode error:', e);
+    }
+  };
+
+  // ---- Interactive Controls ----
+  document.getElementById('pin-btn').addEventListener('click', () => postNative({ action: 'togglePin' }));
+
+  document.getElementById('sound-btn').addEventListener('click', () => {
+    soundOn = !soundOn;
+    const btn = document.getElementById('sound-btn');
+    btn.classList.toggle('active', soundOn);
+    btn.textContent = soundOn ? '🔊 音效' : '🔇 静音';
+    if (soundOn) playSwish();
+  });
+
+  document.getElementById('theme-btn').addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    document.getElementById('theme-btn').textContent = next === 'dark' ? '☀️ 浅色' : '🌙 深色';
+    postNative({ action: 'setTheme', theme: next });
+  });
+
+  document.getElementById('undo-btn').addEventListener('click', () => postNative({ action: 'undo' }));
+  document.getElementById('open-trash-btn').addEventListener('click', () => postNative({ action: 'openTrash' }));
+
+  // Two-click safety confirm for Empty System Trash
+  let emptyArmed = false;
+  let emptyArmTimer = null;
+  document.getElementById('empty-btn').addEventListener('click', () => {
+    const btn = document.getElementById('empty-btn');
+    if (!emptyArmed) {
+      emptyArmed = true;
+      btn.classList.add('danger-arm');
+      btn.textContent = '确认清空?';
+      clearTimeout(emptyArmTimer);
+      emptyArmTimer = setTimeout(() => {
+        emptyArmed = false;
+        btn.classList.remove('danger-arm');
+        btn.textContent = '清空';
+      }, 3500);
+      return;
+    }
+    emptyArmed = false;
+    clearTimeout(emptyArmTimer);
+    btn.classList.remove('danger-arm');
+    btn.textContent = '清空';
+    postNative({ action: 'emptyTrash' });
+  });
+
+  document.getElementById('scoreboard').addEventListener('dblclick', () => {
+    postNative({ action: 'resetScore' });
+    showToast('本次投篮计数已归零');
+  });
+
+  // Click anywhere on the court to launch a fun practice shot!
+  const PRACTICE_EXTS = ['PDF', 'PNG', 'ZIP', 'MP4', 'TMP', 'DMG'];
+  let practiceIdx = 0;
+  courtEl.addEventListener('click', (e) => {
+    const ext = PRACTICE_EXTS[practiceIdx++ % PRACTICE_EXTS.length];
+    launchShot({
+      ext,
+      startWinX: e.clientX,
+      startWinY: e.clientY,
+      delayMs: 0,
+      isPractice: true,
+    });
+  });
+
+  postNative({ action: 'ready' });
+</script>
+</body>
+</html>
